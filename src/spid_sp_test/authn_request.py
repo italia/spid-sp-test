@@ -278,7 +278,9 @@ class SpidSpAuthnReqCheck(AbstractSpidCheck):
         )
         _orig_pos = os.getcwd()
         os.chdir(self.xsds_files_path)
-        authn_request = self.authn_request_decoded.decode()
+        # some SPs put a BOM before the XML: without "-sig" it stays in the string
+        # and xmlschema takes a one-line request for a file path
+        authn_request = self.authn_request_decoded.decode("utf-8-sig")
         schema_file = open("saml-schema-protocol-2.0.xsd", "rb")
         msg = f"Test authn_request with {schema_file.name}"
         try:
