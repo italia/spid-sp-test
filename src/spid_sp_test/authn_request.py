@@ -22,7 +22,7 @@ from spid_sp_test.utils import (
 from spid_sp_test.idp.settings import BASE as idp_eid, SAML2_IDP_CONFIG
 from spid_sp_test import constants
 from spid_sp_test import BASE_DIR, AbstractSpidCheck
-from spid_sp_test.utils import get_xmlsec1_bin
+from spid_sp_test.utils import get_xmlsec1_bin, get_xmlsec1_trusted_key_args
 
 from saml2.server import Server
 
@@ -405,8 +405,9 @@ class SpidSpAuthnReqCheck(AbstractSpidCheck):
                 cmd = (
                     f"{get_xmlsec1_bin()} --verify --insecure --id-attr:ID "
                     '"urn:oasis:names:tc:SAML:2.0:protocol:AuthnRequest" '
-                    # f'--pubkey-cert-pem {cert_file.name} '
-                    # "--X509-skip-strict-checks"
+                    # the certificate in the request must not be trusted: only
+                    # the one declared in the metadata counts
+                    f"{get_xmlsec1_trusted_key_args()} "
                     f"--pubkey-pem {pubkey_file.name} "
                     f"{tmp_file.name}"
                 )
