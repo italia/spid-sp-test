@@ -222,6 +222,27 @@ class SpidSpMetadataCheck(
 
         return self.is_ok(_method)
 
+    def test_validity_attributes_SPID(self):
+        _method = f"{self.__class__.__name__}.test_validity_attributes_SPID"
+        _data = dict(references=[""], method=_method)
+
+        # allowed by SAML2 and by the XSD, but not provided for by the SPID
+        # technical rules: some IdPs reject the metadata that contain them
+        for attr in ["cacheDuration", "validUntil"]:
+            found = self.doc.xpath(f"//*[@{attr}]")
+            self._assertFalse(
+                found,
+                f"The {attr} attribute SHOULD NOT be present",
+                description=[
+                    f'{etree.QName(ele).localname} {attr}="{ele.get(attr)}"'
+                    for ele in found
+                ],
+                level="warning",
+                **_data,
+            )
+
+        return self.is_ok(_method)
+
     def test_NameIDFormat_Transient(self):
         spsso = self.doc.xpath("//EntityDescriptor/SPSSODescriptor/NameIDFormat")
         desc = [etree.tostring(ent).decode() for ent in spsso if spsso]
@@ -916,6 +937,7 @@ class SpidSpMetadataCheck(
             ]
         )
         self.test_SPSSODescriptor_SPID()
+        self.test_validity_attributes_SPID()
         self.test_AssertionConsumerService_SPID()
         self.test_AttributeConsumingService_SPID()
 
