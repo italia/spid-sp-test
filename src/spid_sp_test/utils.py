@@ -188,6 +188,21 @@ def get_xmlsec1_bin():
                 return i
 
 
+def get_xmlsec1_trusted_key_args():
+    """
+    Options that make xmlsec1 verify a signature only with the key given on
+    the command line, whatever the KeyInfo of the document contains
+    """
+    args = "--enabled-key-data key-name"
+    version = subprocess.getoutput(f"{get_xmlsec1_bin()} --version")
+    match = re.search(r"xmlsec1 (\d+)\.(\d+)", version)
+    # since 1.3 the key must also match the KeyInfo, unless the search is lax;
+    # older releases don't know this option
+    if match and tuple(map(int, match.groups())) >= (1, 3):
+        args += " --lax-key-search"
+    return args
+
+
 def html_absolute_paths(html_content, url):
     parse = urllib.parse.urlparse(url)
     base_url = "://".join((parse.scheme, parse.netloc))
