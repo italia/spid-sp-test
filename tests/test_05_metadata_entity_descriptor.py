@@ -61,3 +61,28 @@ def test_metadata_entity_descriptor_production_noport():
     md = load_metadata(metadata, production=True)
     md.test_EntityDescriptor()
     assert md.errors[0]['test'] == 'The entityID attribute MUST not contains any custom tcp ports, eg: ":8000"'
+
+
+def test_metadata_without_validity_attributes():
+    md = load_metadata(UNSIGNED_METADATA)
+    md.test_validity_attributes_SPID()
+    assert not md.warnings
+    assert not md.errors
+
+
+@pytest.mark.parametrize("element", ["EntityDescriptor", "SPSSODescriptor"])
+@pytest.mark.parametrize(
+    "attr, value",
+    [("cacheDuration", "PT604800S"), ("validUntil", "2030-01-01T00:00:00Z")],
+)
+def test_metadata_with_validity_attributes(element, attr, value):
+    metadata = UNSIGNED_METADATA.replace(
+        f"<md:{element} ".encode(), f'<md:{element} {attr}="{value}" '.encode()
+    )
+    md = load_metadata(metadata)
+    md.test_profile_spid_sp()
+    warnings = [w for w in md.warnings if "validity_attributes" in w["method"]]
+    assert [w["test"] for w in warnings] == [
+        f"The {attr} attribute SHOULD NOT be present"
+    ]
+    assert f'{element} {attr}="{value}"' in warnings[0]["value"]
